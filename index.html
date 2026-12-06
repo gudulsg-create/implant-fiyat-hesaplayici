@@ -65,7 +65,7 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
 <body>
 <main>
   <h1>İmplant Fiyat Hesaplayıcı</h1>
-  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · Aralık 2026 fiyatları · sürüm 1.0.10</p>
+  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · Aralık 2026 fiyatları · sürüm 1.0.11</p>
 
   <div class="izgara">
     <section class="kart">
@@ -477,7 +477,7 @@ function pdfYap(b) {
     $("oFirma").textContent = tl(s.firma);
     $("oFirmaNe").textContent = s.firma ? "Ameliyat günü, implant ve malzeme (" + m.ad + ")." : "Firma kalemi yok.";
     $("oTaksit").innerHTML = s.implantTL ?
-      "<b>Taksit seçenekleri</b> (yalnız implant ücreti " + tl(s.implantTL) + " için):<br>" +
+      "<b>Taksit seçenekleri</b> (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için):<br>" +
       taksitSatirlari(s).join("<br>") : "";
 
     var tarih = new Date(); tarih.setMonth(tarih.getMonth() + 3);
@@ -520,7 +520,7 @@ function pdfYap(b) {
       "3 ay sonra toplamı: " + tl(s.protez),
       "",
       "GENEL TOPLAM: " + tl(s.toplam),
-      s.implantTL ? "\nTAKSİT SEÇENEKLERİ (yalnız implant ücreti " + tl(s.implantTL) + " için):\n" + taksitSatirlari(s).join("\n") : "",
+      s.implantTL ? "\nTAKSİT SEÇENEKLERİ (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için):\n" + taksitSatirlari(s).join("\n") : "",
       "",
       s.eurToplam ? "Euro içeren firma ücreti ödeme günündeki döviz kuruna göre değişebilir." : "",
       "Bu bilgi ön muayeneye dayalı tahmindir. Kesin plan tomografi ve muayene sonrası belirlenir."
@@ -547,7 +547,7 @@ function pdfYap(b) {
       ],
       toplam: tl(s.toplam),
       toplamEtiket: "GENEL TOPLAM",
-      taksitBaslik: s.implantTL ? "Taksit seçenekleri (yalnız implant ücreti " + tl(s.implantTL) + " için)" : "",
+      taksitBaslik: s.implantTL ? "Taksit seçenekleri (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için)" : "",
       taksitler: s.implantTL ? s.taksitler.map(function (t) {
         return [t.n + " taksit" + (t.not ? " (" + t.not + ")" : ""), t.n + " × " + tl(t.aylik)];
       }) : [],
