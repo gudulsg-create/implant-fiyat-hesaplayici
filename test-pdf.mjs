@@ -16,9 +16,12 @@ const ham = pdfYap({
   kalemler: [
     ["1. Vezne", "Ameliyat günü", "25.600 TL"],
     ["2. Firma", "İmplant ve malzeme, 2 taksit imkânı", "81.950 TL"],
-    ["3. Protez", "Yaklaşık 3 ay sonra (Mart 2027), Protetik Diş Tedavisi bölümüne", "43.200 TL"]
+    ["Ameliyat günü toplamı", "", "107.550 TL", true],
+    ["3. Protez", "Yaklaşık 3 ay sonra (Mart 2027), Protetik Diş Tedavisi bölümüne", "43.200 TL"],
+    ["3 ay sonra toplamı", "", "43.200 TL", true]
   ],
   toplam: "150.750 TL",
+  toplamEtiket: "GENEL TOPLAM",
   ayrinti: [["İmplant: 4 × 340 €", "1.360 €"], ["Greft 1 cc: 1 × 90 €", "90 €"]],
   notlar: ["Euro içeren firma ücreti 55 TL kuruyla hesaplanmıştır.", "Bu bilgi ön muayeneye dayalı tahmindir. Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü."]
 });
@@ -28,7 +31,7 @@ writeFileSync(dosya, Buffer.from(ham, "latin1"));
 assert.ok(ham.startsWith("%PDF-1.4"));
 const metin = execFileSync("pdftotext", ["-enc", "UTF-8", dosya, "-"]).toString("utf8");
 for (const parca of ["İmplant Tedavisi Tahmini Ücret Bilgisi", "Ağız, Diş ve Çene Cerrahisi", "150.750 TL",
-  "1.360 €", "Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü", "All-on-Four üst çene", "Protetik Diş Tedavisi"]) {
+  "1.360 €", "Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü", "All-on-Four üst çene", "Protetik Diş Tedavisi", "Ameliyat günü toplamı", "107.550 TL", "3 ay sonra toplamı", "GENEL TOPLAM"]) {
   assert.ok(metin.includes(parca), "PDF'te yok: " + parca);
   console.log("ok", parca);
 }

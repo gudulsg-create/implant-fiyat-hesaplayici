@@ -56,6 +56,8 @@ const s = t("3.600 seçeneği", { marka: "implance", implant: 2, protezUye: 3, p
 assert.equal(s.vezne, 11000);
 assert.equal(s.firma, 6400);
 assert.equal(s.protez, 10800);
+assert.equal(s.ameliyatGunu, 11000 + 6400); // ameliyat günü = vezne + firma
+console.log("ok ameliyat günü toplamı");
 // Taksit tüm markalarda en fazla 2
 for (const marka of ["implance", "swiss", "neodent", "medentika", "straumann"]) {
   assert.equal(hesapla({ ...temel, marka, implant: 1, protezUye: 1 }).taksit, 2, marka + " taksiti 2 değil");

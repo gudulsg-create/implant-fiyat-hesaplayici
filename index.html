@@ -41,6 +41,9 @@ input:disabled, select:disabled { opacity: .45; }
 .k-vezne { border-color: var(--vezne); } .k-vezne .tutar { color: var(--vezne); }
 .k-firma { border-color: var(--firma); } .k-firma .tutar { color: var(--firma); }
 .k-protez { border-color: var(--protez); } .k-protez .tutar { color: var(--protez); }
+.ara { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; border: 1px dashed var(--cizgi); border-radius: 8px; font-weight: 600; }
+.ara small { font-weight: 400; color: var(--soluk); }
+.ara .tutar { font-size: 18px; font-weight: 800; white-space: nowrap; }
 .toplam { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--cizgi); }
 .toplam .tutar { font-size: 26px; font-weight: 800; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
@@ -62,7 +65,7 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
 <body>
 <main>
   <h1>İmplant Fiyat Hesaplayıcı</h1>
-  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · 2026 fiyat listesi · sürüm 1.0.8</p>
+  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · 2026 fiyat listesi · sürüm 1.0.9</p>
 
   <div class="izgara">
     <section class="kart">
@@ -139,12 +142,14 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
           <div class="ust"><span class="ad">2. Firma</span><span class="tutar" id="oFirma"></span></div>
           <div class="ne" id="oFirmaNe"></div>
         </div>
+        <div class="ara"><span>Ameliyat günü toplamı <small>(vezne + firma)</small></span><span class="tutar" id="oAmeliyatGunu"></span></div>
         <div class="kalem k-protez">
           <div class="ust"><span class="ad">3. Protez</span><span class="tutar" id="oProtez"></span></div>
           <div class="ne" id="oProtezNe"></div>
         </div>
+        <div class="ara"><span>3 ay sonra toplamı <small>(protez)</small></span><span class="tutar" id="oUcAySonra"></span></div>
       </div>
-      <div class="toplam"><span class="ad">Toplam</span><span class="tutar" id="oToplam"></span></div>
+      <div class="toplam"><span class="ad">Genel toplam</span><span class="tutar" id="oToplam"></span></div>
       <table><thead><tr><th>Kalem</th><th class="sag">Tutar</th></tr></thead><tbody id="oSatir"></tbody></table>
       <div class="not" id="oEuroNot"></div>
       <div class="dugmeler">
@@ -210,7 +215,9 @@ function hesapla(g) {
   var protez = g.protezUye * g.protezBirim;
 
   return {
-    vezne: vezne, firma: firma, protez: protez, toplam: Math.round((vezne + firma + protez) * 100) / 100,
+    vezne: vezne, firma: firma, protez: protez,
+    ameliyatGunu: Math.round((vezne + firma) * 100) / 100, // ameliyat günü ödenen: vezne + firma
+    toplam: Math.round((vezne + firma + protez) * 100) / 100,
     ameliyathane: ameliyathane, sinusCerrahi: sinusCerrahi, sertDokuTutar: sertDoku,
     firmaTL: tl, firmaEUR: eur, eurToplam: eurToplam, taksit: m.taksit, marka: m
   };
@@ -283,12 +290,15 @@ function pdfYap(b) {
   b.kalemler.forEach(function (k) {
     var ne = pdfSar(k[1], 10.5, 240);
     yer(ne.length * 14 + 20);
-    yaz(L, y, k[0], 11, true); yaz(R, y, k[2], 11, false, true);
+    if (k[3]) { // ara toplam satırı: hafif gri zemin, kalın tutar
+      ops.push("0.93 g " + L + " " + (y - 6).toFixed(2) + " " + (R - L) + " 19 re f");
+    }
+    yaz(L, y, k[0], 11, true); yaz(R, y, k[2], 11, !!k[3], true);
     ne.forEach(function (s, i) { yaz(L + 110, y - i * 14, s, 10.5); });
     y -= (ne.length - 1) * 14 + 8; cizgi(y, 0.3); y -= 17;
   });
   y -= 2;
-  yaz(L, y, "TOPLAM", 13, true); yaz(R, y, b.toplam, 13, true, true);
+  yaz(L, y, b.toplamEtiket || "TOPLAM", 13, true); yaz(R, y, b.toplam, 13, true, true);
   y -= 9; cizgi(y, 1.2); y -= 30;
 
   if (b.ayrinti && b.ayrinti.length) {
@@ -434,12 +444,14 @@ function pdfYap(b) {
     $("oVezneNe").textContent = "Ameliyat günü ödenir. " + vn.join(" + ");
 
     $("oFirma").textContent = tl(s.firma);
-    $("oFirmaNe").textContent = s.firma ? "İmplant malzemesi. " + m.ad + " için " + s.taksit + " taksit imkânı (taksit başı yaklaşık " + tl(Math.round(s.firma / s.taksit)) + ")." : "Firma kalemi yok.";
+    $("oFirmaNe").textContent = s.firma ? "Ameliyat günü, implant ve malzeme. " + m.ad + " için " + s.taksit + " taksit imkânı (taksit başı yaklaşık " + tl(Math.round(s.firma / s.taksit)) + ")." : "Firma kalemi yok.";
 
     var tarih = new Date(); tarih.setMonth(tarih.getMonth() + 3);
     $("oProtez").textContent = tl(s.protez);
     $("oProtezNe").textContent = "Yaklaşık 3 ay sonra (" + tarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + ") Protetik Diş Tedavisi bölümüne. " + g.protezUye + " üye × " + tl(g.protezBirim);
 
+    $("oAmeliyatGunu").textContent = tl(s.ameliyatGunu);
+    $("oUcAySonra").textContent = tl(s.protez);
     $("oToplam").textContent = tl(s.toplam);
 
     var satir = [];
@@ -464,12 +476,16 @@ function pdfYap(b) {
       "",
       "Plan: " + g.implant + " implant (" + m.ad + "), " + g.protezUye + " üye protez" + paketAciklama() + (g.sinusTaraf ? ", " + g.sinusTaraf + " taraf sinüs lift" : "") + (g.sertDoku ? ", " + g.sertDoku + " sert doku greftleme" : ""),
       "",
-      "Ödeme 3 kalemde yapılır:",
-      "1. Vezne (ameliyat günü): " + tl(s.vezne),
-      "2. Firma (implant malzemesi): " + tl(s.firma) + (s.firma ? " (" + s.taksit + " taksit imkânı)" : ""),
-      "3. Protez (yaklaşık 3 ay sonra): " + tl(s.protez),
+      "AMELİYAT GÜNÜ:",
+      "1. Vezne: " + tl(s.vezne),
+      "2. Firma (implant ve malzeme): " + tl(s.firma) + (s.firma ? " (" + s.taksit + " taksit imkânı)" : ""),
+      "Ameliyat günü toplamı: " + tl(s.ameliyatGunu),
       "",
-      "TOPLAM: " + tl(s.toplam),
+      "YAKLAŞIK 3 AY SONRA:",
+      "3. Protez: " + tl(s.protez),
+      "3 ay sonra toplamı: " + tl(s.protez),
+      "",
+      "GENEL TOPLAM: " + tl(s.toplam),
       "",
       s.eurToplam ? "Euro içeren firma ücreti ödeme günündeki döviz kuruna göre değişebilir." : "",
       "Bu bilgi ön muayeneye dayalı tahmindir. Kesin plan tomografi ve muayene sonrası belirlenir."
@@ -489,10 +505,13 @@ function pdfYap(b) {
         (g.sertDoku ? ", " + g.sertDoku + " sert doku greftleme" : ""),
       kalemler: [
         ["1. Vezne", "Ameliyat günü", tl(s.vezne)],
-        ["2. Firma", "İmplant ve malzeme" + (s.firma ? ", " + s.taksit + " taksit imkânı" : ""), tl(s.firma)],
-        ["3. Protez", "Yaklaşık 3 ay sonra (" + protezTarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + "), Protetik Diş Tedavisi bölümüne", tl(s.protez)]
+        ["2. Firma", "Ameliyat günü, implant ve malzeme" + (s.firma ? ", " + s.taksit + " taksit imkânı" : ""), tl(s.firma)],
+        ["Ameliyat günü toplamı", "", tl(s.ameliyatGunu), true],
+        ["3. Protez", "Yaklaşık 3 ay sonra (" + protezTarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + "), Protetik Diş Tedavisi bölümüne", tl(s.protez)],
+        ["3 ay sonra toplamı", "", tl(s.protez), true]
       ],
       toplam: tl(s.toplam),
+      toplamEtiket: "GENEL TOPLAM",
       ayrinti: son.satir,
       notlar: [
         s.eurToplam ? "Euro içeren firma ücreti " + g.euroKuru.toLocaleString("tr-TR") + " TL kuruyla hesaplanmıştır ve ödeme günündeki döviz kuruna göre değişebilir." : "",
