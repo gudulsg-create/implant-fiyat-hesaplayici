@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İmplant Fiyat Hesaplayıcı</title>
+<style>
+:root {
+  --bg: #f4f5f7; --kart: #ffffff; --yazi: #1d2330; --soluk: #5f6878; --cizgi: #dde1e8;
+  --vurgu: #1f6feb; --vurgu-acik: #e7f0ff; --vezne: #0e7a4f; --firma: #b25e00; --protez: #6d3fc0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12151b; --kart: #1b2029; --yazi: #e6e9ef; --soluk: #9aa3b2; --cizgi: #2c3340;
+    --vurgu: #5b9bff; --vurgu-acik: #1c2a42; --vezne: #3fcf8e; --firma: #f0a04b; --protez: #b392ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--yazi); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 4px 0 2px; }
+.alt { color: var(--soluk); font-size: 13px; margin: 0 0 16px; }
+.izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .izgara { grid-template-columns: 1fr; } }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 16px; }
+.kart h2 { font-size: 15px; margin: 0 0 12px; }
+label { display: block; font-size: 13px; color: var(--soluk); margin: 10px 0 4px; }
+input, select { width: 100%; padding: 9px 10px; font: inherit; color: var(--yazi); background: var(--bg); border: 1px solid var(--cizgi); border-radius: 8px; }
+input:disabled, select:disabled { opacity: .45; }
+.iki { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.secim { display: flex; gap: 8px; flex-wrap: wrap; }
+.secim button { flex: 1; min-width: 90px; padding: 9px 8px; font: inherit; color: var(--yazi); background: var(--bg); border: 1px solid var(--cizgi); border-radius: 8px; cursor: pointer; }
+.secim button.secili { background: var(--vurgu-acik); border-color: var(--vurgu); color: var(--vurgu); font-weight: 600; }
+.not { font-size: 12px; color: var(--soluk); margin-top: 6px; }
+.kalemler { display: grid; gap: 10px; }
+.kalem { border-left: 4px solid; border-radius: 8px; padding: 10px 12px; background: var(--bg); }
+.kalem .ust { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.kalem .ad { font-weight: 600; }
+.kalem .tutar { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.kalem .ne { font-size: 12px; color: var(--soluk); margin-top: 2px; }
+.k-vezne { border-color: var(--vezne); } .k-vezne .tutar { color: var(--vezne); }
+.k-firma { border-color: var(--firma); } .k-firma .tutar { color: var(--firma); }
+.k-protez { border-color: var(--protez); } .k-protez .tutar { color: var(--protez); }
+.toplam { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--cizgi); }
+.toplam .tutar { font-size: 26px; font-weight: 800; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
+td, th { padding: 6px 4px; border-bottom: 1px solid var(--cizgi); text-align: left; }
+td.sag, th.sag { text-align: right; white-space: nowrap; }
+.dugmeler { display: flex; gap: 8px; margin-top: 14px; }
+.dugmeler button { flex: 1; padding: 10px; font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid var(--vurgu); background: var(--vurgu); color: #fff; cursor: pointer; }
+.dugmeler button.ikincil { background: transparent; color: var(--vurgu); }
+#yazdir { display: none; }
+@media print {
+  body { background: #fff; color: #000; }
+  main { display: none; }
+  #yazdir { display: block; padding: 10mm; font-size: 12pt; }
+  #yazdir h1 { font-size: 15pt; } #yazdir table { font-size: 11pt; }
+  #yazdir td, #yazdir th { border-bottom: 1px solid #999; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>İmplant Fiyat Hesaplayıcı</h1>
+  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · 2026 fiyat listesi · sürüm 1.0.7</p>
+
+  <div class="izgara">
+    <section class="kart">
+      <h2>Tedavi bilgisi</h2>
+
+      <label>Paket</label>
+      <div class="secim" id="paket">
+        <button data-v="serbest" class="secili">Serbest</button>
+        <button data-v="aof">All-on-Four</button>
+        <button data-v="aos">All-on-Six</button>
+      </div>
+      <div id="ceneKutu" hidden>
+        <label>Çene (paket her çene için ayrı hesaplanır, ikisi birlikte de seçilebilir)</label>
+        <div class="secim" id="cene">
+          <button data-v="ust" class="secili">Üst çene</button>
+          <button data-v="alt">Alt çene</button>
+        </div>
+      </div>
+
+      <label for="marka">İmplant markası</label>
+      <select id="marka"></select>
+
+      <div class="iki">
+        <div><label for="implant">İmplant sayısı</label><input id="implant" type="number" min="0" value="1" inputmode="numeric"></div>
+        <div><label for="protezUye">Protez üye sayısı</label><input id="protezUye" type="number" min="0" value="1" inputmode="numeric"></div>
+      </div>
+
+      <label>İmplant üstü protez ücreti (üye başı)</label>
+      <div class="secim" id="protezBirim">
+        <button data-v="3600" class="secili">3.600 TL</button>
+        <button data-v="4800">4.800 TL</button>
+      </div>
+
+      <div class="iki">
+        <div><label for="multi">Multi (adet)</label><input id="multi" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="locator">Locator (çift)</label><input id="locator" type="number" min="0" value="0" inputmode="numeric"></div>
+      </div>
+      <div class="not" id="aksesuarNot"></div>
+
+      <h2 style="margin-top:18px">Ek cerrahi işlemler (vezne)</h2>
+      <div class="iki">
+        <div><label for="sinusTaraf">Sinüs lift (taraf, 3.600 TL)</label>
+          <select id="sinusTaraf"><option value="0">Yok</option><option value="1">1 taraf</option><option value="2">2 taraf</option></select></div>
+        <div><label for="sertDoku">Sert doku greftleme (işlem, 3.600 TL)</label><input id="sertDoku" type="number" min="0" value="0" inputmode="numeric"></div>
+      </div>
+
+      <h2 style="margin-top:18px">Malzemeler (firma)</h2>
+      <div class="iki">
+        <div><label for="greft1">Greft 1 cc (90 €, adet)</label><input id="greft1" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="greft2">Greft 2 cc (180 €, adet)</label><input id="greft2" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="membranKucuk">Membran 15×20 (80 €, adet)</label><input id="membranKucuk" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="membranBuyuk">Membran 20×30 (90 €, adet)</label><input id="membranBuyuk" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="pin">Pin (adet)</label><input id="pin" type="number" min="0" value="0" inputmode="numeric"></div>
+        <div><label for="pinBirim">Pin birim fiyatı (€)</label><input id="pinBirim" type="number" min="0" step="1" value="0" inputmode="decimal"></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;color:var(--yazi)"><input id="scraper" type="checkbox" style="width:auto"> Bone scraper gerekli (75 €)</label>
+      <div class="not">Pin fiyatı listede yok. Firmadan öğrendiğiniz birim fiyatı girin, bu cihazda hatırlanır.</div>
+
+      <div class="iki">
+        <div><label for="euroKuru">Euro kuru (TL)</label><input id="euroKuru" type="number" min="0" step="0.01" value="55.00" inputmode="decimal"></div>
+        <div><label for="ameliyathaneBirim">Ameliyathane (üye başı)</label><input id="ameliyathaneBirim" type="number" min="0" step="50" value="5500" inputmode="numeric"></div>
+      </div>
+      <div class="not">Euro kuru ve ameliyathane ücreti bu cihazda hatırlanır. Kuru her gün güncelleyin.</div>
+    </section>
+
+    <section class="kart">
+      <h2>Ödeme planı</h2>
+      <div class="kalemler">
+        <div class="kalem k-vezne">
+          <div class="ust"><span class="ad">1. Vezne</span><span class="tutar" id="oVezne"></span></div>
+          <div class="ne" id="oVezneNe"></div>
+        </div>
+        <div class="kalem k-firma">
+          <div class="ust"><span class="ad">2. Firma</span><span class="tutar" id="oFirma"></span></div>
+          <div class="ne" id="oFirmaNe"></div>
+        </div>
+        <div class="kalem k-protez">
+          <div class="ust"><span class="ad">3. Protez</span><span class="tutar" id="oProtez"></span></div>
+          <div class="ne" id="oProtezNe"></div>
+        </div>
+      </div>
+      <div class="toplam"><span class="ad">Toplam</span><span class="tutar" id="oToplam"></span></div>
+      <table><thead><tr><th>Kalem</th><th class="sag">Tutar</th></tr></thead><tbody id="oSatir"></tbody></table>
+      <div class="not" id="oEuroNot"></div>
+      <div class="dugmeler">
+        <button id="btnYazdir">Hastaya PDF</button>
+        <button id="btnKopya" class="ikincil">Metni kopyala</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div id="yazdir"></div>
+
+<script id="hesap">
+// FİYAT LİSTESİ (2026). Fiyat değişince yalnız burayı güncelleyin.
+var FIYAT = {
+  markalar: {
+    implance:  { ad: "İmplance (Türkiye)",   implant: 3200, para: "TL", taksit: 3, multi: 900,  locator: 900 },
+    swiss:     { ad: "Swiss (İsviçre)",      implant: 135,  para: "EUR", taksit: 3, multi: null, locator: null },
+    neodent:   { ad: "Neodent (Brezilya)",   implant: 100,  para: "EUR", taksit: 2, multi: null, locator: null },
+    medentika: { ad: "Medentika (Almanya)",  implant: 170,  para: "EUR", taksit: 2, multi: 25,   locator: 45 },
+    straumann: { ad: "Straumann (İsveç)",    implant: 340,  para: "EUR", taksit: 2, multi: 30,   locator: 45 }
+  },
+  // Vezne (TL)
+  sinusLift: 3600,      // taraf başı
+  sertDoku: 3600,       // işlem başı
+  // Firma malzemeleri (€)
+  greft1: 90,           // 1 cc (2026 listesi: 1 cc = 90 €)
+  greft2: 180,          // 2 cc
+  membranKucuk: 80,     // 15x20 mm
+  membranBuyuk: 90,     // 20x30 mm
+  scraper: 75           // bone scraper
+};
+
+// Euro kalemleri toplanıp girilen kurla birebir çevrilir; yuvarlama yapılmaz, kuruşa kadar gösterilir.
+function hesapla(g) {
+  var m = FIYAT.markalar[g.marka];
+  var tl = [], eur = [];
+  function firmaEkle(ad, adet, birim) {
+    if (!adet || birim == null) return;
+    (m.para === "EUR" ? eur : tl).push({ ad: ad, adet: adet, birim: birim, tutar: adet * birim });
+  }
+  firmaEkle("İmplant (" + m.ad + ")", g.implant, m.implant);
+  firmaEkle("Multi", g.multi, m.multi);
+  firmaEkle("Locator (çift)", g.locator, m.locator);
+  function eurEkle(ad, adet, birim) {
+    if (adet > 0 && birim > 0) eur.push({ ad: ad, adet: adet, birim: birim, tutar: adet * birim });
+  }
+  eurEkle("Greft 1 cc", g.greft1 || 0, FIYAT.greft1);
+  eurEkle("Greft 2 cc", g.greft2 || 0, FIYAT.greft2);
+  eurEkle("Membran 15×20", g.membranKucuk || 0, FIYAT.membranKucuk);
+  eurEkle("Membran 20×30", g.membranBuyuk || 0, FIYAT.membranBuyuk);
+  eurEkle("Pin", g.pin || 0, g.pinBirim || 0);
+  eurEkle("Bone scraper", g.scraper ? 1 : 0, FIYAT.scraper);
+  var tlToplam = tl.reduce(function (a, s) { return a + s.tutar; }, 0);
+  var eurToplam = eur.reduce(function (a, s) { return a + s.tutar; }, 0);
+  // Kuruş hassasiyetinde tutulur (kayan nokta artıklarını önlemek için 2 haneye sabitlenir).
+  var firma = Math.round((tlToplam + eurToplam * g.euroKuru) * 100) / 100;
+
+  var ameliyathane = g.implant * g.ameliyathaneBirim;
+  var sinusCerrahi = (g.sinusTaraf || 0) * FIYAT.sinusLift;
+  var sertDoku = (g.sertDoku || 0) * FIYAT.sertDoku;
+  var vezne = ameliyathane + sinusCerrahi + sertDoku;
+  var protez = g.protezUye * g.protezBirim;
+
+  return {
+    vezne: vezne, firma: firma, protez: protez, toplam: Math.round((vezne + firma + protez) * 100) / 100,
+    ameliyathane: ameliyathane, sinusCerrahi: sinusCerrahi, sertDokuTutar: sertDoku,
+    firmaTL: tl, firmaEUR: eur, eurToplam: eurToplam, taksit: m.taksit, marka: m
+  };
+}
+</script>
+
+<script id="pdf">
+// Kütüphanesiz, internetsiz PDF üretici. Helvetica (PDF'in yerleşik yazı tipi) ile
+// Türkçe harfler ISO-8859-9 konumlarına eşlenir.
+var HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,
+  278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,
+  667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,
+  333,500,278,556,500,722,500,500,500,334,260,334,584];
+var PDF_BAYT = { "Ğ": 208, "İ": 221, "Ş": 222, "ğ": 240, "ı": 253, "ş": 254, "€": 128, "–": 150 };
+var PDF_TABAN = { "Ğ": "G", "İ": "I", "Ş": "S", "ğ": "g", "ı": "i", "ş": "s", "Ç": "C", "ç": "c", "Ö": "O",
+  "ö": "o", "Ü": "U", "ü": "u", "â": "a", "Â": "A", "€": "0", "×": "+", "–": "-" };
+
+function pdfMetin(s) {
+  var o = "";
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i], c = s.charCodeAt(i);
+    var b = PDF_BAYT[ch] != null ? PDF_BAYT[ch] : ((c >= 32 && c <= 126) || (c >= 160 && c <= 255)) ? c : 63;
+    var x = String.fromCharCode(b);
+    o += (x === "(" || x === ")" || x === "\\") ? "\\" + x : x;
+  }
+  return o;
+}
+function pdfGenislik(s, punto, kalin) {
+  var w = 0;
+  for (var i = 0; i < s.length; i++) {
+    var t = PDF_TABAN[s[i]] || s[i], c = t.charCodeAt(0);
+    w += (c >= 32 && c <= 126) ? HELV[c - 32] : 556;
+  }
+  return w * punto / 1000 * (kalin ? 1.06 : 1);
+}
+function pdfSar(s, punto, en, kalin) {
+  var kelimeler = String(s).split(" "), satirlar = [], cur = "";
+  kelimeler.forEach(function (k) {
+    var dene = cur ? cur + " " + k : k;
+    if (cur && pdfGenislik(dene, punto, kalin) > en) { satirlar.push(cur); cur = k; } else cur = dene;
+  });
+  if (cur) satirlar.push(cur);
+  return satirlar.length ? satirlar : [""];
+}
+
+// belge: { tarih, plan, kalemler: [[ad, ne zaman, tutar]], toplam, ayrinti: [[ad, tutar]], notlar: [metin] }
+function pdfYap(b) {
+  var L = 56, R = 539, sayfalar = [], ops, y;
+  function yeniSayfa() { ops = []; sayfalar.push(ops); y = 790; }
+  function yer(h) { if (y - h < 56) yeniSayfa(); }
+  function yaz(x, yy, s, punto, kalin, sag, gri) {
+    var xx = sag ? x - pdfGenislik(s, punto, kalin) : x;
+    ops.push((gri ? "0.35 g " : "0 g ") + "BT /" + (kalin ? "F2" : "F1") + " " + punto + " Tf " +
+      xx.toFixed(2) + " " + yy.toFixed(2) + " Td (" + pdfMetin(s) + ") Tj ET");
+  }
+  function cizgi(yy, kal) { ops.push(kal + " w 0.6 G " + L + " " + yy.toFixed(2) + " m " + R + " " + yy.toFixed(2) + " l S"); }
+
+  yeniSayfa();
+  yaz(L, y, "İmplant Tedavisi Tahmini Ücret Bilgisi", 16, true); y -= 22;
+  yaz(L, y, "Gaziantep Üniversitesi Diş Hekimliği Fakültesi", 10); y -= 13;
+  yaz(L, y, "Ağız, Diş ve Çene Cerrahisi A.B.D.", 10);
+  yaz(R, y, "Tarih: " + b.tarih, 10, false, true); y -= 10;
+  cizgi(y, 1); y -= 24;
+
+  pdfSar(b.plan, 11, R - L).forEach(function (s) { yaz(L, y, s, 11); y -= 15; });
+  y -= 10;
+
+  yaz(L, y, "Ödeme", 10, true); yaz(L + 110, y, "Ne zaman", 10, true); yaz(R, y, "Tutar", 10, true, true);
+  y -= 7; cizgi(y, 0.8); y -= 17;
+  b.kalemler.forEach(function (k) {
+    var ne = pdfSar(k[1], 10.5, 240);
+    yer(ne.length * 14 + 20);
+    yaz(L, y, k[0], 11, true); yaz(R, y, k[2], 11, false, true);
+    ne.forEach(function (s, i) { yaz(L + 110, y - i * 14, s, 10.5); });
+    y -= (ne.length - 1) * 14 + 8; cizgi(y, 0.3); y -= 17;
+  });
+  y -= 2;
+  yaz(L, y, "TOPLAM", 13, true); yaz(R, y, b.toplam, 13, true, true);
+  y -= 9; cizgi(y, 1.2); y -= 30;
+
+  if (b.ayrinti && b.ayrinti.length) {
+    yer(40);
+    yaz(L, y, "Ayrıntı", 11, true); y -= 17;
+    b.ayrinti.forEach(function (a) {
+      yer(16);
+      yaz(L, y, a[0], 10); yaz(R, y, a[1], 10, false, true); y -= 15;
+    });
+    y -= 14;
+  }
+  (b.notlar || []).forEach(function (n) {
+    pdfSar(n, 9.5, R - L).forEach(function (s) { yer(14); yaz(L, y, s, 9.5, false, false, true); y -= 13; });
+    y -= 3;
+  });
+
+  // Dosyayı kur: 1 katalog, 2 sayfalar, 3 kodlama, 4-5 yazı tipleri, 6 bilgi, sonra her sayfa için sayfa + içerik.
+  var nesne = [];
+  var cocuk = sayfalar.map(function (_, i) { return (7 + 2 * i) + " 0 R"; }).join(" ");
+  nesne[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  nesne[2] = "<< /Type /Pages /Kids [" + cocuk + "] /Count " + sayfalar.length + " >>";
+  nesne[3] = "<< /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [208 /Gbreve 221 /Idotaccent /Scedilla 240 /gbreve 253 /dotlessi /scedilla] >>";
+  nesne[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding 3 0 R >>";
+  nesne[5] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding 3 0 R >>";
+  nesne[6] = "<< /Title (Implant Ucret Bilgisi) /Producer (Implant Fiyat Hesaplayici) >>";
+  sayfalar.forEach(function (o, i) {
+    var icerik = o.join("\n");
+    nesne[7 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents " + (8 + 2 * i) + " 0 R >>";
+    nesne[8 + 2 * i] = "<< /Length " + icerik.length + " >>\nstream\n" + icerik + "\nendstream";
+  });
+  var out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n", konum = [];
+  for (var n = 1; n < nesne.length; n++) { konum[n] = out.length; out += n + " 0 obj\n" + nesne[n] + "\nendobj\n"; }
+  var xref = out.length;
+  out += "xref\n0 " + nesne.length + "\n0000000000 65535 f \n";
+  for (n = 1; n < nesne.length; n++) out += ("0000000000" + konum[n]).slice(-10) + " 00000 n \n";
+  out += "trailer\n<< /Size " + nesne.length + " /Root 1 0 R /Info 6 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+  return out; // her karakter bir bayt
+}
+</script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tl = function (x) { return x.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) + " TL"; };
+  var eu = function (x) { return x.toLocaleString("tr-TR") + " €"; };
+  var protezElleDegisti = false;
+
+  Object.keys(FIYAT.markalar).forEach(function (k) {
+    var o = document.createElement("option"); o.value = k; o.textContent = FIYAT.markalar[k].ad; $("marka").appendChild(o);
+  });
+
+  try {
+    // Yalnız kullanıcının elle girdiği değer hatırlanır; varsayılan değişince eski kayıt onu ezmez.
+    var k = localStorage.getItem("euroKuruElle"); if (k) $("euroKuru").value = k;
+    var a = localStorage.getItem("ameliyathaneBirimElle"); if (a) $("ameliyathaneBirim").value = a;
+    var p = localStorage.getItem("pinBirimElle"); if (p) $("pinBirim").value = p;
+  } catch (e) {}
+  ["euroKuru", "ameliyathaneBirim", "pinBirim"].forEach(function (id) {
+    $(id).addEventListener("input", function () { try { localStorage.setItem(id + "Elle", $(id).value); } catch (e) {} });
+  });
+
+  function secili(id) { return $(id).querySelector(".secili").dataset.v; }
+  function sayi(id) { var v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; }
+
+  document.querySelectorAll(".secim").forEach(function (grup) {
+    grup.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (grup.id === "cene") {
+        // Çene seçimi çoklu: en az bir çene seçili kalır.
+        if (b.classList.contains("secili") && grup.querySelectorAll(".secili").length === 1) return;
+        b.classList.toggle("secili");
+      } else {
+        grup.querySelectorAll("button").forEach(function (x) { x.classList.remove("secili"); });
+        b.classList.add("secili");
+      }
+      if (grup.id === "paket" || grup.id === "cene") paketUygula();
+      guncelle();
+    });
+  });
+
+  // Paketler çene başına: All-on-Four 4 implant + 2 multi, All-on-Six 6 implant; her çene 12 üye protez.
+  var PAKET = { aof: { ad: "All-on-Four", implant: 4, multi: 2, protez: 12 },
+                aos: { ad: "All-on-Six", implant: 6, multi: 0, protez: 12 } };
+  function seciliCeneler() {
+    return Array.prototype.map.call($("cene").querySelectorAll(".secili"), function (x) { return x.dataset.v; });
+  }
+  function paketUygula() {
+    var p = PAKET[secili("paket")];
+    $("ceneKutu").hidden = !p;
+    if (!p) return;
+    var n = seciliCeneler().length;
+    $("implant").value = p.implant * n; $("protezUye").value = p.protez * n; $("multi").value = p.multi * n;
+    $("locator").value = 0; protezElleDegisti = true;
+  }
+  // Hasta metni ve PDF için paket açıklaması, ör. ", All-on-Four (üst çene)".
+  function paketAciklama() {
+    var p = PAKET[secili("paket")]; if (!p) return "";
+    var c = seciliCeneler();
+    return ", " + p.ad + " (" + (c.length === 2 ? "üst ve alt çene" : c[0] === "ust" ? "üst çene" : "alt çene") + ")";
+  }
+
+  $("implant").addEventListener("input", function () {
+    if (!protezElleDegisti) $("protezUye").value = $("implant").value;
+    if (secili("paket") !== "serbest") { // elle değişince paket bilgisi yanlış kalmasın
+      $("paket").querySelectorAll("button").forEach(function (x) { x.classList.toggle("secili", x.dataset.v === "serbest"); });
+      $("ceneKutu").hidden = true;
+    }
+  });
+  $("protezUye").addEventListener("input", function () { protezElleDegisti = true; });
+  ["implant", "protezUye", "multi", "locator", "euroKuru", "ameliyathaneBirim",
+   "sertDoku", "greft1", "greft2", "membranKucuk", "membranBuyuk", "pin", "pinBirim"].forEach(function (id) {
+    $(id).addEventListener("input", guncelle);
+  });
+  ["marka", "sinusTaraf", "scraper"].forEach(function (id) { $(id).addEventListener("change", guncelle); });
+
+  var son = null;
+
+  function guncelle() {
+    var m = FIYAT.markalar[$("marka").value];
+    $("multi").disabled = m.multi == null;
+    $("locator").disabled = m.locator == null;
+    var eksik = [];
+    if (m.multi == null) eksik.push("multi");
+    if (m.locator == null) eksik.push("locator");
+    $("aksesuarNot").textContent = eksik.length ? m.ad + " için " + eksik.join(" ve ") + " fiyatı listede yok, hesaba katılmaz." : "";
+
+    var g = {
+      marka: $("marka").value, implant: Math.floor(sayi("implant")), protezUye: Math.floor(sayi("protezUye")),
+      protezBirim: +secili("protezBirim"),
+      multi: m.multi == null ? 0 : Math.floor(sayi("multi")), locator: m.locator == null ? 0 : Math.floor(sayi("locator")),
+      sinusTaraf: +$("sinusTaraf").value, sertDoku: Math.floor(sayi("sertDoku")),
+      greft1: Math.floor(sayi("greft1")), greft2: Math.floor(sayi("greft2")),
+      membranKucuk: Math.floor(sayi("membranKucuk")), membranBuyuk: Math.floor(sayi("membranBuyuk")),
+      pin: Math.floor(sayi("pin")), pinBirim: sayi("pinBirim"), scraper: $("scraper").checked,
+      euroKuru: sayi("euroKuru"), ameliyathaneBirim: sayi("ameliyathaneBirim")
+    };
+    var s = hesapla(g); son = { g: g, s: s };
+
+    $("oVezne").textContent = tl(s.vezne);
+    var vn = [g.implant + " implant × " + tl(g.ameliyathaneBirim) + " ameliyathane"];
+    if (g.sinusTaraf) vn.push("sinüs lift " + g.sinusTaraf + " × " + tl(FIYAT.sinusLift));
+    if (g.sertDoku) vn.push("sert doku greftleme " + g.sertDoku + " × " + tl(FIYAT.sertDoku));
+    $("oVezneNe").textContent = "Ameliyat günü ödenir. " + vn.join(" + ");
+
+    $("oFirma").textContent = tl(s.firma);
+    $("oFirmaNe").textContent = s.firma ? "İmplant malzemesi. " + m.ad + " için " + s.taksit + " taksit imkânı (taksit başı yaklaşık " + tl(Math.round(s.firma / s.taksit)) + ")." : "Firma kalemi yok.";
+
+    var tarih = new Date(); tarih.setMonth(tarih.getMonth() + 3);
+    $("oProtez").textContent = tl(s.protez);
+    $("oProtezNe").textContent = "Yaklaşık 3 ay sonra (" + tarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + ") Protetik Diş Tedavisi bölümüne. " + g.protezUye + " üye × " + tl(g.protezBirim);
+
+    $("oToplam").textContent = tl(s.toplam);
+
+    var satir = [];
+    satir.push(["Ameliyathane: " + g.implant + " × " + tl(g.ameliyathaneBirim), tl(s.ameliyathane)]);
+    if (g.sinusTaraf) satir.push(["Sinüs lift: " + g.sinusTaraf + " × " + tl(FIYAT.sinusLift), tl(s.sinusCerrahi)]);
+    if (g.sertDoku) satir.push(["Sert doku greftleme: " + g.sertDoku + " × " + tl(FIYAT.sertDoku), tl(s.sertDokuTutar)]);
+    s.firmaTL.forEach(function (x) { satir.push([x.ad + ": " + x.adet + " × " + tl(x.birim), tl(x.tutar)]); });
+    s.firmaEUR.forEach(function (x) { satir.push([x.ad + ": " + x.adet + " × " + eu(x.birim), eu(x.tutar)]); });
+    satir.push(["Protez: " + g.protezUye + " üye × " + tl(g.protezBirim), tl(s.protez)]);
+    son.satir = satir;
+    $("oSatir").innerHTML = satir.map(function (r) { return "<tr><td>" + r[0] + "</td><td class=\"sag\">" + r[1] + "</td></tr>"; }).join("");
+
+    $("oEuroNot").textContent = s.eurToplam ? "Euro kalemleri " + eu(s.eurToplam) + ", kur " + g.euroKuru.toLocaleString("tr-TR") + " TL ile yuvarlamasız çevrildi. Firma tutarı ödeme günündeki kura göre değişir." : "";
+  }
+
+  function hastaMetni() {
+    var g = son.g, s = son.s;
+    var m = FIYAT.markalar[g.marka];
+    return [
+      "İMPLANT TEDAVİSİ TAHMİNİ ÜCRET BİLGİSİ (" + new Date().toLocaleDateString("tr-TR") + ")",
+      "Gaziantep Üniversitesi Diş Hekimliği Fakültesi, Ağız, Diş ve Çene Cerrahisi",
+      "",
+      "Plan: " + g.implant + " implant (" + m.ad + "), " + g.protezUye + " üye protez" + paketAciklama() + (g.sinusTaraf ? ", " + g.sinusTaraf + " taraf sinüs lift" : "") + (g.sertDoku ? ", " + g.sertDoku + " sert doku greftleme" : ""),
+      "",
+      "Ödeme 3 kalemde yapılır:",
+      "1. Vezne (ameliyat günü): " + tl(s.vezne),
+      "2. Firma (implant malzemesi): " + tl(s.firma) + (s.firma ? " (" + s.taksit + " taksit imkânı)" : ""),
+      "3. Protez (yaklaşık 3 ay sonra): " + tl(s.protez),
+      "",
+      "TOPLAM: " + tl(s.toplam),
+      "",
+      s.eurToplam ? "Euro içeren firma ücreti ödeme günündeki döviz kuruna göre değişebilir." : "",
+      "Bu bilgi ön muayeneye dayalı tahmindir. Kesin plan tomografi ve muayene sonrası belirlenir."
+    ].filter(function (x, i, a) { return !(x === "" && a[i - 1] === ""); }).join("\n");
+  }
+
+  // Hastaya verilecek PDF'i üretir ve tarayıcının PDF görüntüleyicisinde açar.
+  $("btnYazdir").addEventListener("click", function () {
+    var g = son.g, s = son.s, m = FIYAT.markalar[g.marka];
+    var bugun = new Date();
+    var tarih = bugun.toLocaleDateString("tr-TR");
+    var protezTarih = new Date(bugun); protezTarih.setMonth(protezTarih.getMonth() + 3);
+    var belge = {
+      tarih: tarih,
+      plan: "Plan: " + g.implant + " implant (" + m.ad + "), " + g.protezUye + " üye protez" + paketAciklama() +
+        (g.sinusTaraf ? ", " + g.sinusTaraf + " taraf sinüs lift" : "") +
+        (g.sertDoku ? ", " + g.sertDoku + " sert doku greftleme" : ""),
+      kalemler: [
+        ["1. Vezne", "Ameliyat günü", tl(s.vezne)],
+        ["2. Firma", "İmplant ve malzeme" + (s.firma ? ", " + s.taksit + " taksit imkânı" : ""), tl(s.firma)],
+        ["3. Protez", "Yaklaşık 3 ay sonra (" + protezTarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + "), Protetik Diş Tedavisi bölümüne", tl(s.protez)]
+      ],
+      toplam: tl(s.toplam),
+      ayrinti: son.satir,
+      notlar: [
+        s.eurToplam ? "Euro içeren firma ücreti " + g.euroKuru.toLocaleString("tr-TR") + " TL kuruyla hesaplanmıştır ve ödeme günündeki döviz kuruna göre değişebilir." : "",
+        "Bu bilgi ön muayeneye dayalı tahmindir. Kesin plan tomografi ve muayene sonrası belirlenir."
+      ].filter(Boolean)
+    };
+    var ham = pdfYap(belge), bayt = new Uint8Array(ham.length);
+    for (var i = 0; i < ham.length; i++) bayt[i] = ham.charCodeAt(i) & 255;
+    var ad = "implant-ucret-bilgisi-" + bugun.toISOString().slice(0, 10) + ".pdf";
+    var url = URL.createObjectURL(new Blob([bayt], { type: "application/pdf" }));
+    var w = window.open(url, "_blank");
+    if (!w) { // açılır pencere engellendiyse dosyayı indir
+      var a = document.createElement("a"); a.href = url; a.download = ad;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  });
+
+  $("btnKopya").addEventListener("click", function () {
+    var b = this, metin = hastaMetni();
+    var bitti = function () { b.textContent = "Kopyalandı"; setTimeout(function () { b.textContent = "Metni kopyala"; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(metin).then(bitti, function () { prompt("Metni kopyalayın:", metin); });
+    else prompt("Metni kopyalayın:", metin);
+  });
+
+  guncelle();
+})();
+</script>
+</body>
+</html>
