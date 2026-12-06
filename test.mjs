@@ -60,6 +60,27 @@ assert.equal(tm.implantTL, 18700); // 2 × 170 € × 55, greft dahil değil
 assert.deepEqual(tm.taksitler.map(x => [x.n, x.aylik, x.not !== ""]), [[2, 9350, false], [8, 2337.5, true]]);
 console.log("ok taksit seçenekleri");
 
+// Ödeme takvimi
+const ozet = (s) => s.takvim.map(r => [r.ay, r.tutar]);
+const toplamTakvim = (s) => Math.round(s.takvim.reduce((a, r) => a + r.tutar, 0) * 100) / 100;
+// Medentika, 2 implant, 0,5 cc greft + kollajen membran + 1 vida, 3.700 TL protez, kur 55
+const ornek = { ...temel, marka: "medentika", implant: 2, protezUye: 2, protezBirim: 3700, greftYarim: 1, membranKollajen: 1, vida: 1 };
+const p1 = hesapla({ ...ornek, taksitN: 1 });
+assert.deepEqual(ozet(p1), [[0, 36575], [3, 7400]]);
+const p2 = hesapla({ ...ornek, taksitN: 2 });
+assert.deepEqual(ozet(p2), [[0, 27225], [1, 9350], [3, 7400]]); // 11.000 + 6.875 + 9.350
+const p8 = hesapla({ ...ornek, taksitN: 8 });
+assert.equal(p8.takvim.length, 8);
+assert.equal(p8.takvim.find(r => r.ay === 3).tutar, 2337.5 + 7400); // 3. ayda taksit + protez
+for (const p of [p1, p2, p8]) assert.equal(toplamTakvim(p), p.toplam);
+// Markanın sunmadığı taksit peşine düşer (Medentika'da 3 yok)
+assert.equal(hesapla({ ...ornek, taksitN: 3 }).taksitN, 1);
+// Kuruş artığı son taksitte: 6.400 / 3
+const p3 = hesapla({ ...temel, marka: "implance", implant: 2, protezUye: 0, taksitN: 3 });
+assert.deepEqual(p3.takvim.map(r => r.kalemler.find(k => k[0].startsWith("İmplant"))[1]), [2133.33, 2133.33, 2133.34]);
+assert.equal(toplamTakvim(p3), p3.toplam);
+console.log("ok ödeme takvimi");
+
 
 // Yuvarlama yok: kesirli kurda kuruş korunur
 const k = t("Kesirli kur", { marka: "swiss", implant: 1, protezUye: 1, euroKuru: 50.3 }, 17090.5);

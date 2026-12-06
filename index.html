@@ -44,6 +44,10 @@ input:disabled, select:disabled { opacity: .45; }
 .ara { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 8px 12px; border: 1px dashed var(--cizgi); border-radius: 8px; font-weight: 600; }
 .ara small { font-weight: 400; color: var(--soluk); }
 .ara .tutar { font-size: 18px; font-weight: 800; white-space: nowrap; }
+table.takvim { margin-top: 4px; }
+table.takvim td { vertical-align: top; }
+table.takvim .ne { font-size: 12px; color: var(--soluk); }
+table.takvim .sag { font-weight: 700; }
 .toplam { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--cizgi); }
 .toplam .tutar { font-size: 26px; font-weight: 800; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 14px; }
@@ -65,7 +69,7 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
 <body>
 <main>
   <h1>İmplant Fiyat Hesaplayıcı</h1>
-  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · Aralık 2026 fiyatları · sürüm 1.0.11</p>
+  <p class="alt">Gaziantep Ü. Diş Hekimliği Fakültesi · Ağız, Diş ve Çene Cerrahisi · Aralık 2026 fiyatları · sürüm 1.0.12</p>
 
   <div class="izgara">
     <section class="kart">
@@ -133,6 +137,8 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
 
     <section class="kart">
       <h2>Ödeme planı</h2>
+      <label style="margin-top:0">Ödeme şekli (taksit yalnız implant ücretine, vade farksız)</label>
+      <div class="secim" id="odemeSekli" style="margin-bottom:12px"></div>
       <div class="kalemler">
         <div class="kalem k-vezne">
           <div class="ust"><span class="ad">1. Vezne</span><span class="tutar" id="oVezne"></span></div>
@@ -143,7 +149,7 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
           <div class="ne" id="oFirmaNe"></div>
           <div class="ne" id="oTaksit" style="margin-top:6px"></div>
         </div>
-        <div class="ara"><span>Ameliyat günü toplamı <small>(vezne + firma)</small></span><span class="tutar" id="oAmeliyatGunu"></span></div>
+        <div class="ara"><span><span id="oAmeliyatGunuEtiket">Ameliyat günü toplamı</span> <small>(vezne + firma)</small></span><span class="tutar" id="oAmeliyatGunu"></span></div>
         <div class="kalem k-protez">
           <div class="ust"><span class="ad">3. Protez</span><span class="tutar" id="oProtez"></span></div>
           <div class="ne" id="oProtezNe"></div>
@@ -151,6 +157,8 @@ td.sag, th.sag { text-align: right; white-space: nowrap; }
         <div class="ara"><span>3 ay sonra toplamı <small>(protez)</small></span><span class="tutar" id="oUcAySonra"></span></div>
       </div>
       <div class="toplam"><span class="ad">Genel toplam</span><span class="tutar" id="oToplam"></span></div>
+      <h2 style="margin-top:18px" id="oTakvimBaslik">Ödeme takvimi</h2>
+      <table class="takvim"><tbody id="oTakvim"></tbody></table>
       <table><thead><tr><th>Kalem</th><th class="sag">Tutar</th></tr></thead><tbody id="oSatir"></tbody></table>
       <div class="not" id="oEuroNot"></div>
       <div class="dugmeler">
@@ -226,7 +234,29 @@ function hesapla(g) {
   var vezne = ameliyathane + sinusCerrahi + sertDoku;
   var protez = g.protezUye * g.protezBirim;
 
+  // Ödeme takvimi. g.taksitN: 1 = peşin; markanın sunmadığı bir sayı gelirse peşin sayılır.
+  // Taksit yalnız implant ücretine uygulanır, vade farksız. Kuruş artığı son taksite eklenir.
+  var r2 = function (x) { return Math.round(x * 100) / 100; };
+  var secenek = m.taksitler.filter(function (t) { return t.n === g.taksitN; })[0];
+  var n = (secenek && implantTL > 0) ? secenek.n : 1;
+  var taksitTutar = [], taban = Math.floor(implantTL / n * 100) / 100;
+  for (var i = 0; i < n; i++) taksitTutar.push(i < n - 1 ? taban : r2(implantTL - taban * (n - 1)));
+  var aylar = {};
+  function takvimEkle(ay, ad, tutar) {
+    if (!(tutar > 0)) return;
+    (aylar[ay] = aylar[ay] || []).push([ad, r2(tutar)]);
+  }
+  takvimEkle(0, "Vezne", vezne);
+  takvimEkle(0, "Firma: malzeme" + (implantTL > 0 ? " (implant hariç)" : ""), firma - implantTL);
+  takvimEkle(0, n > 1 ? "İmplant 1. taksit" : "İmplant", taksitTutar[0]);
+  for (i = 1; i < n; i++) takvimEkle(i, "İmplant " + (i + 1) + ". taksit", taksitTutar[i]);
+  takvimEkle(3, "Protez", protez);
+  var takvim = Object.keys(aylar).map(Number).sort(function (a, b) { return a - b; }).map(function (ay) {
+    return { ay: ay, kalemler: aylar[ay], tutar: r2(aylar[ay].reduce(function (a, k) { return a + k[1]; }, 0)) };
+  });
+
   return {
+    taksitN: n, takvim: takvim,
     vezne: vezne, firma: firma, protez: protez,
     ameliyatGunu: Math.round((vezne + firma) * 100) / 100, // ameliyat günü ödenen: vezne + firma
     toplam: Math.round((vezne + firma + protez) * 100) / 100,
@@ -316,6 +346,19 @@ function pdfYap(b) {
   y -= 2;
   yaz(L, y, b.toplamEtiket || "TOPLAM", 13, true); yaz(R, y, b.toplam, 13, true, true);
   y -= 9; cizgi(y, 1.2); y -= 30;
+
+  if (b.takvim && b.takvim.length) {
+    yer(40);
+    yaz(L, y, b.takvimBaslik, 11, true); y -= 8; cizgi(y, 0.8); y -= 16;
+    b.takvim.forEach(function (r) {
+      var ne = pdfSar(r[1], 9.5, R - L - 20);
+      yer(20 + ne.length * 12);
+      yaz(L, y, r[0], 11, true); yaz(R, y, r[2], 11, true, true); y -= 13;
+      ne.forEach(function (s) { yaz(L + 10, y, s, 9.5, false, false, true); y -= 12; });
+      y -= 2; cizgi(y, 0.3); y -= 15;
+    });
+    y -= 10;
+  }
 
   if (b.taksitler && b.taksitler.length) {
     yer(30 + b.taksitler.length * 16);
@@ -438,7 +481,19 @@ function pdfYap(b) {
   });
   ["marka", "sinusTaraf", "scraper"].forEach(function (id) { $(id).addEventListener("change", guncelle); });
 
-  var son = null;
+  var son = null, sonMarka = null;
+
+  function odemeAdi(s) {
+    if (s.taksitN === 1) return "peşin";
+    var t = s.marka.taksitler.filter(function (x) { return x.n === s.taksitN; })[0];
+    return s.taksitN + " taksit, vade farksız" + (t && t.not ? ", " + t.not : "");
+  }
+  // Takvim satırı başlığı: "Ameliyat günü", "1 ay sonra (Ocak 2027)" gibi.
+  function takvimEtiket(r, s) {
+    if (r.ay === 0) return "Ameliyat günü" + (s.taksitN > 1 ? " (ilk taksit dahil)" : "");
+    var d = new Date(); d.setMonth(d.getMonth() + r.ay);
+    return r.ay + " ay sonra (" + d.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + ")";
+  }
 
   // "2 taksit: 2 × 3.200 TL" biçiminde satırlar; not varsa parantez içinde.
   function taksitSatirlari(s) {
@@ -456,6 +511,19 @@ function pdfYap(b) {
     if (m.locator == null) eksik.push("locator");
     $("aksesuarNot").textContent = eksik.length ? m.ad + " için " + eksik.join(" ve ") + " fiyatı listede yok, hesaba katılmaz." : "";
 
+    // Ödeme şekli düğmeleri markaya göre; marka değişince seçim geçerliyse korunur, değilse peşine döner.
+    if (sonMarka !== $("marka").value) {
+      sonMarka = $("marka").value;
+      var onceki = $("odemeSekli").querySelector(".secili");
+      var oncekiN = onceki ? +onceki.dataset.v : 1;
+      var secenekler = [{ n: 1 }].concat(m.taksitler);
+      if (!secenekler.some(function (t) { return t.n === oncekiN; })) oncekiN = 1;
+      $("odemeSekli").innerHTML = secenekler.map(function (t) {
+        var ad = t.n === 1 ? "Peşin" : t.n + " taksit" + (t.not ? " (Ziraat)" : "");
+        return "<button data-v=\"" + t.n + "\"" + (t.n === oncekiN ? " class=\"secili\"" : "") + ">" + ad + "</button>";
+      }).join("");
+    }
+
     var g = {
       marka: $("marka").value, implant: Math.floor(sayi("implant")), protezUye: Math.floor(sayi("protezUye")),
       protezBirim: +secili("protezBirim"),
@@ -464,7 +532,8 @@ function pdfYap(b) {
       greftYarim: Math.floor(sayi("greftYarim")), greft1: Math.floor(sayi("greft1")), greft2: Math.floor(sayi("greft2")),
       membranKollajen: Math.floor(sayi("membranKollajen")), membranPerikard: Math.floor(sayi("membranPerikard")),
       pin: Math.floor(sayi("pin")), vida: Math.floor(sayi("vida")), scraper: $("scraper").checked,
-      euroKuru: sayi("euroKuru"), ameliyathaneBirim: sayi("ameliyathaneBirim")
+      euroKuru: sayi("euroKuru"), ameliyathaneBirim: sayi("ameliyathaneBirim"),
+      taksitN: +secili("odemeSekli")
     };
     var s = hesapla(g); son = { g: g, s: s };
 
@@ -484,7 +553,14 @@ function pdfYap(b) {
     $("oProtez").textContent = tl(s.protez);
     $("oProtezNe").textContent = "Yaklaşık 3 ay sonra (" + tarih.toLocaleDateString("tr-TR", { month: "long", year: "numeric" }) + ") Protetik Diş Tedavisi bölümüne. " + g.protezUye + " üye × " + tl(g.protezBirim);
 
+    $("oAmeliyatGunuEtiket").textContent = s.taksitN > 1 ? "Ameliyat aşaması toplamı" : "Ameliyat günü toplamı";
     $("oAmeliyatGunu").textContent = tl(s.ameliyatGunu);
+    $("oTakvimBaslik").textContent = "Ödeme takvimi (" + odemeAdi(s) + ")";
+    $("oTakvim").innerHTML = s.takvim.map(function (r) {
+      return "<tr><td><b>" + takvimEtiket(r, s) + "</b><div class=\"ne\">" +
+        r.kalemler.map(function (k) { return k[0] + " " + tl(k[1]); }).join(" + ") +
+        "</div></td><td class=\"sag\">" + tl(r.tutar) + "</td></tr>";
+    }).join("");
     $("oUcAySonra").textContent = tl(s.protez);
     $("oToplam").textContent = tl(s.toplam);
 
@@ -520,7 +596,12 @@ function pdfYap(b) {
       "3 ay sonra toplamı: " + tl(s.protez),
       "",
       "GENEL TOPLAM: " + tl(s.toplam),
-      s.implantTL ? "\nTAKSİT SEÇENEKLERİ (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için):\n" + taksitSatirlari(s).join("\n") : "",
+      "",
+      "ÖDEME TAKVİMİ (" + odemeAdi(s) + "):",
+      s.takvim.map(function (r) {
+        return "- " + takvimEtiket(r, s) + ": " + tl(r.tutar) + " (" + r.kalemler.map(function (k) { return k[0] + " " + tl(k[1]); }).join(" + ") + ")";
+      }).join("\n"),
+      s.implantTL ? "\nTÜM TAKSİT SEÇENEKLERİ (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için):\n" + taksitSatirlari(s).join("\n") : "",
       "",
       s.eurToplam ? "Euro içeren firma ücreti ödeme günündeki döviz kuruna göre değişebilir." : "",
       "Bu bilgi ön muayeneye dayalı tahmindir. Kesin plan tomografi ve muayene sonrası belirlenir."
@@ -547,7 +628,11 @@ function pdfYap(b) {
       ],
       toplam: tl(s.toplam),
       toplamEtiket: "GENEL TOPLAM",
-      taksitBaslik: s.implantTL ? "Taksit seçenekleri (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için)" : "",
+      takvimBaslik: "Ödeme takvimi (" + odemeAdi(s) + ")",
+      takvim: s.takvim.map(function (r) {
+        return [takvimEtiket(r, s), r.kalemler.map(function (k) { return k[0] + " " + tl(k[1]); }).join(" + "), tl(r.tutar)];
+      }),
+      taksitBaslik: s.implantTL ? "Tüm taksit seçenekleri (vade farksız, yalnız implant ücreti " + tl(s.implantTL) + " için)" : "",
       taksitler: s.implantTL ? s.taksitler.map(function (t) {
         return [t.n + " taksit" + (t.not ? " (" + t.not + ")" : ""), t.n + " × " + tl(t.aylik)];
       }) : [],
