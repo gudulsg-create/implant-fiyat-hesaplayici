@@ -22,6 +22,8 @@ const ham = pdfYap({
   ],
   toplam: "150.750 TL",
   toplamEtiket: "GENEL TOPLAM",
+  taksitBaslik: "Taksit seçenekleri (yalnız implant ücreti 74.800 TL için)",
+  taksitler: [["2 taksit", "2 × 37.400 TL"], ["8 taksit (yalnız Ziraat Bankası kredi kartıyla)", "8 × 9.350 TL"]],
   ayrinti: [["İmplant: 4 × 340 €", "1.360 €"], ["Greft 1 cc: 1 × 90 €", "90 €"]],
   notlar: ["Euro içeren firma ücreti 55 TL kuruyla hesaplanmıştır.", "Bu bilgi ön muayeneye dayalı tahmindir. Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü."]
 });
@@ -31,7 +33,7 @@ writeFileSync(dosya, Buffer.from(ham, "latin1"));
 assert.ok(ham.startsWith("%PDF-1.4"));
 const metin = execFileSync("pdftotext", ["-enc", "UTF-8", dosya, "-"]).toString("utf8");
 for (const parca of ["İmplant Tedavisi Tahmini Ücret Bilgisi", "Ağız, Diş ve Çene Cerrahisi", "150.750 TL",
-  "1.360 €", "Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü", "All-on-Four üst çene", "Protetik Diş Tedavisi", "Ameliyat günü toplamı", "107.550 TL", "3 ay sonra toplamı", "GENEL TOPLAM"]) {
+  "1.360 €", "Şüphe, ğ, ı, İ, Ş, Ğ, ç, ö, ü", "All-on-Four üst çene", "Protetik Diş Tedavisi", "Ameliyat günü toplamı", "107.550 TL", "3 ay sonra toplamı", "GENEL TOPLAM", "Taksit seçenekleri", "2 × 37.400 TL", "Ziraat Bankası kredi kartıyla", "8 × 9.350 TL"]) {
   assert.ok(metin.includes(parca), "PDF'te yok: " + parca);
   console.log("ok", parca);
 }

@@ -38,29 +38,38 @@ t("AoS Neodent", { marka: "neodent", implant: 12, protezUye: 24 }, 181200 + 1200
 t("AoS Medentika", { marka: "medentika", implant: 12, protezUye: 24 }, 181200 + 2040 * 55);
 t("AoS Straumann", { marka: "straumann", implant: 12, protezUye: 24 }, 181200 + 4080 * 55);
 
-// Ek işlemler: sinüs lift 3.600 TL ve sert doku greftleme 3.600 TL vezneye;
-// greft 1 cc 90 €, 2 cc 180 €, membran 15x20 80 €, 20x30 90 €, bone scraper 75 € firmaya.
-const e = t("Sinüs + 1 cc + 20x30", { marka: "implance", implant: 0, protezUye: 0, sinusTaraf: 1, greft1: 1, membranBuyuk: 1 }, 3600 + 180 * 55);
+// Ek işlemler: sinüs lift 3.600 TL ve sert doku greftleme 3.600 TL vezneye.
+// Firma malzemeleri (Aralık 2026): greft 0,5 cc 40 €, 1 cc 80 €, 2 cc 160 €, kollajen membran 15x20 70 €,
+// perikard membran 25x30 90 €, pin 15 €, vida 15 €, bone scraper 75 €.
+const e = t("Sinüs + 1 cc + perikard", { marka: "implance", implant: 0, protezUye: 0, sinusTaraf: 1, greft1: 1, membranPerikard: 1 }, 3600 + 170 * 55);
 assert.equal(e.vezne, 3600);
-assert.equal(e.firma, 9900);
-const f = t("Sert doku + hepsi", { marka: "straumann", implant: 1, protezUye: 1, sertDoku: 2, greft2: 1, membranKucuk: 1, pin: 4, pinBirim: 10, scraper: true }, 12700 + 715 * 55 + 4800);
+assert.equal(e.firma, 9350); // (80 + 90) € × 55
+assert.equal(e.implantTL, 0);
+const f = t("Sert doku + hepsi", { marka: "straumann", implant: 1, protezUye: 1, sertDoku: 2, greftYarim: 1, greft2: 1, membranKollajen: 1, pin: 4, vida: 2, scraper: true }, 12700 + 775 * 55 + 4800);
 assert.equal(f.vezne, 5500 + 2 * 3600);
-assert.equal(f.firma, 39325); // (340 + 180 + 80 + 40 + 75) € = 715 € × 55
+assert.equal(f.firma, 42625); // (340 + 40 + 160 + 70 + 4×15 + 2×15 + 75) € = 775 € × 55
+
+// Taksit yalnız implant ücretine: İmplance ve Swiss 2 veya 3, diğerleri 2 veya Ziraat ile 8
+const ti = hesapla({ ...temel, marka: "implance", implant: 3, protezUye: 3, multi: 2 });
+assert.equal(ti.implantTL, 9600); // multi dahil değil
+assert.deepEqual(ti.taksitler.map(x => [x.n, x.aylik]), [[2, 4800], [3, 3200]]);
+const ts = hesapla({ ...temel, marka: "swiss", implant: 1, protezUye: 1 });
+assert.deepEqual(ts.taksitler.map(x => [x.n, x.aylik]), [[2, 3712.5], [3, 2475]]); // 135 € × 55 = 7.425
+const tm = hesapla({ ...temel, marka: "medentika", implant: 2, protezUye: 2, greft1: 1 });
+assert.equal(tm.implantTL, 18700); // 2 × 170 € × 55, greft dahil değil
+assert.deepEqual(tm.taksitler.map(x => [x.n, x.aylik, x.not !== ""]), [[2, 9350, false], [8, 2337.5, true]]);
+console.log("ok taksit seçenekleri");
+
 
 // Yuvarlama yok: kesirli kurda kuruş korunur
 const k = t("Kesirli kur", { marka: "swiss", implant: 1, protezUye: 1, euroKuru: 50.3 }, 17090.5);
 assert.equal(k.firma, 6790.5); // 135 € × 50,3
 
-// 3.600 TL seçeneği ve kalem dağılımı
-const s = t("3.600 seçeneği", { marka: "implance", implant: 2, protezUye: 3, protezBirim: 3600 }, 2 * 3200 + 2 * 5500 + 3 * 3600);
+// 3.700 TL protez seçeneği ve kalem dağılımı
+const s = t("3.700 seçeneği", { marka: "implance", implant: 2, protezUye: 3, protezBirim: 3700 }, 2 * 3200 + 2 * 5500 + 3 * 3700);
 assert.equal(s.vezne, 11000);
 assert.equal(s.firma, 6400);
-assert.equal(s.protez, 10800);
+assert.equal(s.protez, 11100);
 assert.equal(s.ameliyatGunu, 11000 + 6400); // ameliyat günü = vezne + firma
 console.log("ok ameliyat günü toplamı");
-// Taksit tüm markalarda en fazla 2
-for (const marka of ["implance", "swiss", "neodent", "medentika", "straumann"]) {
-  assert.equal(hesapla({ ...temel, marka, implant: 1, protezUye: 1 }).taksit, 2, marka + " taksiti 2 değil");
-}
-console.log("ok taksit 2");
 console.log("TÜM TESTLER GEÇTİ");
